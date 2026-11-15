@@ -39,7 +39,7 @@
   ],
   "inputs": [
     { "id": "family", "type": "pickString", "description": "Which shape family?",
-      "options": ["rect", "round", "tri"] },
+      "options": ["rect", "round", "tri", "oval"] },
     { "id": "count", "type": "promptString", "description": "How many?", "default": "20" }
   ]
 }
