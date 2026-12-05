@@ -1,0 +1,6 @@
+cadquery>=2.4
+usd-core>=24.5
+pyyaml
+matplotlib
+numpy
+pillow

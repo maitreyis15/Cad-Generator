@@ -1,0 +1,71 @@
+#configuration value files
+#the main editable file that i will normally edit
+output: #define which files are being written
+  usd: true                  # usda file
+  step_assembly: true        # step file
+  assembly_mode: multibody   # multibody = one part, several bodies (opens cleanly in SolidWorks)
+                             # 
+  step_parts: true           # bottle.step, cap_base.step, lid.step
+
+physics:                     # this is false because of the pushbutton format
+  enabled: false
+  base_mode: dynamic         # dynamic = bottle can be picked up / knocked over
+                             # fixed   = bottle pinned to the world (easier first test)
+  articulation: true         # ArticulationRoot on the asset, so Isaac reads lid_hinge as a joint
+  friction_static: 0.8
+  friction_dynamic: 0.6
+  hinge_damping: 0.0005      # a little resistance so the lid doesn't flop around
+  hinge_stiffness: 0.0       # > 0 pulls the lid back toward closed
+  open_threshold_deg: 60     # stored as lg:open_threshold_deg - "opened" when past this angle
+  collision:                 # PhysX mesh approximation per body
+    bottle: convexHull       # shampoo / waisted bottles switch to convexDecomposition automatically
+    cap_base: convexDecomposition   # keeps the thumb notch
+    lid: convexDecomposition        # lid is a cup shape
+
+sampling:                    # random training set (all parameters are defined by claude)
+  count: 20
+  seed: 0                    # same seed -> same set (--seed for different sets)
+  prefix: lid                # names look like lid_007_shampoo_oval_dome
+  bottle:                    # 
+    shape: [round, rect, ellipse, shampoo]   # this can be edited to be weighted
+    width: [40, 80]          # along x (hinge side)
+    depth_ratio: [0.55, 1.0] # depth = width x this (not used for round)
+    corner_r_rel: [0.1, 0.3] # rect corner radius, x the smaller body dimension
+    body_h: [70, 170]
+    shoulder_h: [12, 25]
+    taper: [0.0, 0.12]       # top of the body this much narrower than the bottom
+    shampoo_asym: [0.05, 0.2]
+    shampoo_waist: [0.03, 0.1]
+    neck_d_rel: [0.4, 0.65]  # neck diameter, x the narrowest body width
+    neck_d_mm: [18, 42]      # ...then clamped to this
+  cap:                       # the slide's "lid shape" axis; sized to fit the neck
+    outline: [circle, oval, rounded_rect]
+    top: [flat, dome]
+    neck_clearance: [0.5, 3.0]   # gap between neck and cap skirt
+    oval_aspect: [1.1, 1.5]      # long side / short side
+    rect_aspect: [1.0, 1.6]
+    corner_r_rel: [0.15, 0.35]
+    base_h: [12, 20]
+    lid_h: [4.5, 7.0]
+    dome_rise: [1.5, 4.0]
+    nozzle_d_rel: [0.25, 0.35]   # nozzle base diameter, x the cap's short side
+    nozzle_h: [2.5, 4.0]
+    hinge_w_rel: [0.3, 0.5]      # hinge width, x the cap's short side
+    open_limit_deg: [140, 180]
+    thumb_notch_r: [3.0, 5.0]
+    thumb_notch_prob: 0.8        # chance a cap gets the finger notch
+    lift_tab: [1.5, 2.5]
+    lift_tab_prob: 0.4           # chance a cap gets a lip on the lid
+
+# Hand-written objects (python scripts/generate.py --mode list). Handy for specific test
+# objects such as the 28/410 baseline or a real bottle you measured. Omitted keys use the
+# defaults in lidgen/params.py; the cap defaults are the calibrated 28/410 cap.
+variations:
+  - name: v00_round_ref_cap
+    notes: classic round bottle with the calibrated 28/410 cap
+    bottle: {shape: round, width: 60, body_h: 110}
+    cap: {}
+
+  - name: v03_shampoo_oval_dome
+    bottle: {shape: shampoo, width: 65, depth: 42, asym: 0.15, waist: 0.08, taper: 0.05, body_h: 140, shoulder_h: 22}
+    cap: {outline: oval, width: 44, depth: 34, top: dome, dome_rise: 3.0, hinge_w: 14, open_limit_deg: 160}

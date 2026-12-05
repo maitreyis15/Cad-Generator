@@ -1,0 +1,43 @@
+{
+  // Terminal > Run Task...  (Ctrl+Shift+B runs the default: a random set)
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Generate random set",
+      "type": "shell",
+      "command": "${command:python.interpreterPath}",
+      "args": ["scripts/generate.py", "--count", "${input:count}", "--seed", "${input:seed}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Generate hand-written list",
+      "type": "shell",
+      "command": "${command:python.interpreterPath}",
+      "args": ["scripts/generate.py", "--mode", "list"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Compare cap to reference STEP",
+      "type": "shell",
+      "command": "${command:python.interpreterPath}",
+      "args": ["scripts/compare_reference.py", "reference/flip_top_cap_28_410.step"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Install requirements",
+      "type": "shell",
+      "command": "${command:python.interpreterPath}",
+      "args": ["-m", "pip", "install", "-r", "requirements.txt"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    { "id": "count", "type": "promptString", "description": "How many objects?", "default": "20" },
+    { "id": "seed", "type": "promptString", "description": "Random seed (same seed = same set)", "default": "0" }
+  ]
+}

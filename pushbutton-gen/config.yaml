@@ -17,7 +17,7 @@ outputs:
   usd: true              # <name>.usda          (Isaac Sim, references the body)
 
 physics:                 # written into the .usda files
-  enabled: true
+  enabled: false
   travel_mm: 4.0                 # how far the button can be pushed down
   press_fraction: 0.7            # "pressed" when pushed past 70% of travel (pb:press_threshold_m)
   spring_stiffness_n_per_m: 800  # ~3.2 N at full travel, similar to a real industrial button
@@ -42,7 +42,7 @@ bodies:
 defaults:
   max_height_mm: 15
   base_mm: [2.0, 4.0]          # height of the straight side under the top shape
-  tops:                        # weight = how often each top style is picked
+  tops:                        # weight 
     flat:    {weight: 1}
     dome:    {weight: 3, h_rel: [0.15, 0.55]}             # dome height / button half-width
     flattop: {weight: 1, h_rel: [0.3, 0.6], cut_frac: [0.55, 0.8]}
@@ -102,7 +102,7 @@ families:
       flattop: {h_rel: [0.15, 0.35]}
       dimple:  {h_rel: [0.1, 0.3]}
 
-colors:                           # random per button, written to the .usda
+colors:                           # random per button
   red:    [0.80, 0.08, 0.08]
   green:  [0.10, 0.60, 0.20]
   yellow: [0.95, 0.80, 0.10]

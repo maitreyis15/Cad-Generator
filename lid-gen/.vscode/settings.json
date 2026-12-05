@@ -1,0 +1,7 @@
+{
+  "python.terminal.activateEnvironment": true,
+  "files.exclude": { "**/__pycache__": true },
+  "search.exclude": { "output/**": true },
+  "files.watcherExclude": { "output/**": true },
+  "files.associations": { "*.usda": "plaintext" }
+}
