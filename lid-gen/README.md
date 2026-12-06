@@ -2,6 +2,8 @@
 
 A parametric generator for **bottles with flip-top (hinged-lid) caps**. It produces a training set of articulated objects for Franka manipulation in Isaac Sim. This is the sibling of `pushbutton-gen`, and it uses the same approach: CadQuery builds the geometry, and `usd-core` writes Isaac-ready **.usda** files directly, with no separate converter.
 
+This specific repo is based off of the defining parameters from the 28/410 GrabCAD.
+
 ![all variations](docs/all_variations.png)
 
 ## Setup (VS Code)
@@ -72,6 +74,54 @@ scripts/compare_reference.py
 reference/                 # put the reference STEP here (not committed, see reference/README.md)
 .vscode/                   # run tasks, settings, recommended extensions
 ```
+## Important Info in Each Script
+
+### Config File
+- Physics is defined in this file and is currently disabled, when it is enabled the hinge stiffness and resistance is stored here, as well as defining the bottle as dynamic vs fixed
+- The sampling parameters are also set in config, these are hand tuned so far. Shapes are defined as well as the minimum and maximum ranges for these ranges.  Adds thumb notch as an optional parameter here
+- **Hinge stiffness and resistance is stored here**
+
+### Generate.py
+- Colors of the bottle are set here
+- Rendering is purely for the visual .png file and does not affect the CAD generation
+- Defines every argument that could be passed through the terminal
+    - "--count 30" or "--seed 3"
+- Tries to build the object in sample_variations
+
+### Sampling.py
+- Turns ranges from config into exact numbers
+- **def _pick** will pick random values all equally likely
+- The bottle parameters in this file **must** match parameters in **def sample_bottle**
+- **def sample_variations** will call the values in sample_bottle and sample_cap and talks to generate.py
+
+### Params.py
+- Units in mm (changed later to meters in Isaac Sim)
+- **Hinge on +x, rotates about +y and z=0 is the bottom**
+- This is where words meed to match bottle parameters
+- Defaults from GrabCAD are also defined here
+- **Key Calculations:** hinge axis, neck opening, cap z-axis, and the max footprint of the bottle
+
+### Geometry.py
+- CadQuery builds the cap base here
+- **build_base:** solid block -> hollowed -> add notch -> drill hole -> add optional thumb notch -> add lower half of the hinge
+- **build_lid:** hollow cup -> dome -> plug pin -> lift tab -> upper half othe hinge
+- build_variations is what generate.py calls
+
+### Bottle.py
+- Builds bottle as one solid CAD shape
+- Uses 9 2D profiles for bottle and 6 2D profiles for the shoulder of the bottle, the uses **loft technique** to create the shape of the bottle
+- Defines 48 angles around the bottle for the superellipse formula within this script
+- Rectangle bottles uses the superellipse formula to give the rounded corners look
+- Imports bottle parameters from Params.py
+
+### Export.py
+- Takes solids from geometry.py and sends to usd_export.py
+- Uses OCP (OpenCascade) for STEP writer
+- Calculates mass and density
+
+### usd_export.py
+- Creates the scene and adds normal for shading of the object
+- Physics is added to the object is physics is enabled in config file
 
 ## Assumptions and simplifications
 
