@@ -64,17 +64,20 @@ def tessellate(shape: cq.Shape, tol=0.05, ang=0.2):
     pts, idx, nrm, count = [], [], [], 0
     for f in shape.Faces():
         vs, tris = f.tessellate(tol, ang)
+        #meshes each CAD face separtely
         if not tris:
             continue
         P = np.array([[v.x, v.y, v.z] for v in vs])
         T = np.array(tris)
-        N = _face_normals(f, vs, P, T)
+        N = _face_normals(f, vs, P, T) #normals helps for shading
         # flip shading normals if they disagree with the triangle winding (keeps them outward)
         tn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
         if (tn * N[T].mean(1)).sum() < 0:
             N = -N
+            #direction check
         pts.append(P)
         nrm.append(N)
+        #joins faces into one mesh
         idx.append(T + count)
         count += len(P)
     P = np.vstack(pts)
@@ -85,6 +88,7 @@ def tessellate(shape: cq.Shape, tol=0.05, ang=0.2):
 
 # ------------------------------------------------------------------ USD helpers
 def _new_stage(path: str):
+    #defines the right units
     if os.path.exists(path):
         os.remove(path)
     stage = Usd.Stage.CreateNew(path)
@@ -95,6 +99,7 @@ def _new_stage(path: str):
 
 
 def _mesh(stage, path, shape, tol=0.05):
+    #one USD mesh per CAD shape, with normals for shading
     P, T, N = tessellate(shape, tol=tol)
     P = P * MM
     m = UsdGeom.Mesh.Define(stage, path)
@@ -109,6 +114,7 @@ def _mesh(stage, path, shape, tol=0.05):
 
 
 def _display_material(stage, path, rgb, roughness=0.45, metallic=0.0):
+    #the color
     mat = UsdShade.Material.Define(stage, path)
     sh = UsdShade.Shader.Define(stage, path + "/PreviewSurface")
     sh.CreateIdAttr("UsdPreviewSurface")
@@ -120,6 +126,7 @@ def _display_material(stage, path, rgb, roughness=0.45, metallic=0.0):
 
 
 def _physics_material(stage, path, static_f, dynamic_f, restitution=0.0):
+    #defines friction
     mat = UsdShade.Material.Define(stage, path)
     pm = UsdPhysics.MaterialAPI.Apply(mat.GetPrim())
     pm.CreateStaticFrictionAttr(static_f)
@@ -129,6 +136,7 @@ def _physics_material(stage, path, static_f, dynamic_f, restitution=0.0):
 
 
 def _bind(prim, display=None, physics=None):
+    #attaches materials to a mesh
     api = UsdShade.MaterialBindingAPI.Apply(prim)
     if display is not None:
         api.Bind(display)
@@ -137,6 +145,7 @@ def _bind(prim, display=None, physics=None):
 
 
 def _collider(prim, approximation: str, density_kg_m3: float | None):
+    #makes a collider for the mesh, with a physics material that defines the density (kg/m^3)
     UsdPhysics.CollisionAPI.Apply(prim)
     UsdPhysics.MeshCollisionAPI.Apply(prim).CreateApproximationAttr(approximation)
     if density_kg_m3 is not None:
@@ -153,20 +162,20 @@ def write_variation_usd(path: str, v, parts: dict, hinge_origin_mm, phys: dict |
     stage.SetDefaultPrim(root.GetPrim())
     Usd.ModelAPI(root.GetPrim()).SetKind("component")
 
-    looks = {n: _display_material(stage, f"/{name}/Looks/{n}_mat", COLORS[n]) for n in parts}
+    looks = {n: _display_material(stage, f"/{name}/Looks/{n}_mat", COLORS[n]) for n in parts} #one colour material per part
     pmat = None
-    if phys:
+    if phys: #if physics is enabled then friction shared, but geometry-only if physics is skipped
         pmat = _physics_material(stage, f"/{name}/Looks/plastic_physics",
                                  phys["friction_static"], phys["friction_dynamic"])
 
     # --- base rigid body: bottle + cap base welded together
-    base = UsdGeom.Xform.Define(stage, f"/{name}/base")
-    for n in ("bottle", "cap_base"):
+    base = UsdGeom.Xform.Define(stage, f"/{name}/base") #two meshes in one rigid body, so the lid can open without colliding with the base
+    for n in ("bottle", "cap_base"): #handles cap -only objects by skipping the bottle if it's not present
         if n not in parts:
             continue
         m = _mesh(stage, f"/{name}/base/{n}", parts[n].val())
         _bind(m.GetPrim(), looks[n], pmat)
-        if phys:
+        if phys: #density if physics is enabled, otherwise no collider
             dens = (v.bottle.density_g_cm3 if n == "bottle" else v.cap.density_g_cm3) * 1000.0
             approx = phys["collision"][n]
             if n == "bottle" and approx == "convexHull" and (v.bottle.waist > 0 or v.bottle.shape == "shampoo"):
@@ -179,11 +188,13 @@ def write_variation_usd(path: str, v, parts: dict, hinge_origin_mm, phys: dict |
     _bind(lg.GetPrim(), looks["lid"], pmat)
 
     h = Gf.Vec3f(*(c * MM for c in hinge_origin_mm))
-    if phys:
+    if phys: #collision physicvs for the lid, and a revolute joint to the base, if physics is enabled
         UsdPhysics.RigidBodyAPI.Apply(base.GetPrim())
         UsdPhysics.RigidBodyAPI.Apply(lid.GetPrim())
         _collider(lg.GetPrim(), phys["collision"]["lid"], v.cap.density_g_cm3 * 1000.0)
 
+        #Articulation, fixed-base, and revolute joint so that hinge-joint is defined
+        #Articulation is PHYSX-only, but fixed-base is a more general way to pin the base to the world (no body0)
         if phys.get("articulation", True):
             UsdPhysics.ArticulationRootAPI.Apply(root.GetPrim())
         if phys.get("base_mode", "dynamic") == "fixed":
